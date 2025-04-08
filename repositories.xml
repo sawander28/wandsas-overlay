@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<repositories version="1.0">
+  <repo quality="experimental" status="unofficial">
+    <name>wandsas-overlay</name>
+    <description lang="en">wandsas custom Gentoo Overlay.</description>
+    <homepage>https://cgit.rpi3.local</homepage>
+    <owner type="person">
+      <name>wandsas</name>
+      <email>sascha.wander@onionmail.com</email>
+    </owner>
+    <source type="git">git@rpi3.local:repos/wandsas-overlay.git</source>
+    <feed>git@rpi3.local:repos/wandsas-overlay/commits/master.atom</feed>
+  </repo>
+</repositories>
