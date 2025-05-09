@@ -70,9 +70,8 @@ BDEPEND="
 "
 
 PATCHES=(
-	"${FILESDIR}"/${PN}-2.5.2-no-werror.patch
-	"${FILESDIR}"/${PN}-udev-sysctl.patch
 	"${FILESDIR}"/${PN}-2.6.4-C99-inline.patch
+	"${FILESDIR}"/${PN}-2.8.3-include-libgen.patch
 )
 
 pkg_setup() {
@@ -151,7 +150,7 @@ src_install() {
 
 	# Install some client-side binaries in /sbin
 	dodir /sbin
-	mv "${ED}"/usr/sbin/rpc.statd "${ED}"/sbin/ || die
+	mv "${ED}"/usr/bin/rpc.statd "${ED}"/sbin/ || die
 
 	if use nfsv4 ; then
 		insinto /etc

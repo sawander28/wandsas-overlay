@@ -1,0 +1,11 @@
+
+--- a/utils/nfsdctl/nfsdctl.c
++++ b/utils/nfsdctl/nfsdctl.c
+@@ -6,6 +6,7 @@
+ 
+ #include <linux/module.h>
+ #include <linux/version.h>
++#include <libgen.h>
+ #include <netlink/genl/genl.h>
+ #include <errno.h>
+ #include <stdio.h>
