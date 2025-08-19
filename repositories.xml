@@ -8,7 +8,7 @@
       <name>wandsas</name>
       <email>sascha.wander@onionmail.com</email>
     </owner>
-    <source type="git">git@rpi3.local:repos/wandsas-overlay.git</source>
-    <feed>git@rpi3.local:repos/wandsas-overlay/commits/master.atom</feed>
+    <source type="git">git@rpi3.lan:wandsas-overlay.git</source>
+    <feed>git@rpi3.lan:wandsas-overlay/commits/master.atom</feed>
   </repo>
 </repositories>
