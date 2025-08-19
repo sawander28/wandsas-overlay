@@ -3,10 +3,13 @@
 
 EAPI=8
 
+# note: do not use this ebuild for the ffmpeg-8.0 bump, it drops some
+# bits to facilitate using a snapshot (copy/adjust 9999 instead)
+
 inherit flag-o-matic multilib-minimal toolchain-funcs
 
-FFMPEG_SOC_PATCH=ffmpeg-rpi-6.1-r3.patch
-FFMPEG_SUBSLOT=58.60.60 # avutil.avcodec.avformat SONAME
+FFMPEG_SOC_PATCH=
+FFMPEG_SUBSLOT=60.62.62 # avutil.avcodec.avformat SONAME
 
 if [[ ${PV} == 9999 ]]; then
 	inherit git-r3
@@ -15,21 +18,24 @@ if [[ ${PV} == 9999 ]]; then
 		https://github.com/FFmpeg/FFmpeg.git
 	)
 else
-	inherit verify-sig
+	HASH_FFMPEG=13b161cd24bc703bf37a835af70d366229d75e12
 	SRC_URI="
-		https://ffmpeg.org/releases/ffmpeg-${PV}.tar.xz
-		verify-sig? ( https://ffmpeg.org/releases/ffmpeg-${PV}.tar.xz.asc )
+		https://github.com/FFmpeg/FFmpeg/archive/13b161cd24bc703bf37a835af70d366229d75e12.tar.gz
+			-> ${P}.tar.gz
 		${FFMPEG_SOC_PATCH:+"
 			soc? ( https://dev.gentoo.org/~chewi/distfiles/${FFMPEG_SOC_PATCH} )
 		"}
-		https://dev.gentoo.org/~ionen/distfiles/ffmpeg-$(ver_cut 1-2)-patchset-1.tar.xz
 	"
-	S=${WORKDIR}/ffmpeg-${PV} # avoid ${P} for ffmpeg-compat
-	KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~mips ppc ppc64 ~riscv sparc x86 ~amd64-linux ~x86-linux ~arm64-macos ~x64-macos"
+	S=${WORKDIR}/FFmpeg-${HASH_FFMPEG}
+	# unkeyworded for testing
+	#KEYWORDS="~amd64 ~arm ~arm64 ~hppa ~loong ~mips ~ppc ~ppc64 ~riscv ~sparc ~x86 ~amd64-linux ~x86-linux ~arm64-macos ~x64-macos"
 fi
 
 DESCRIPTION="Complete solution to record/convert/stream audio and video"
-HOMEPAGE="https://ffmpeg.org/"
+HOMEPAGE="
+	https://ffmpeg.org/
+	https://code.ffmpeg.org/FFmpeg/FFmpeg/
+"
 
 [[ ${PN} == *-compat ]] && FFMPEG_UNSLOTTED= || FFMPEG_UNSLOTTED=1
 
@@ -52,6 +58,7 @@ FFMPEG_IUSE_MAP=(
 	+dav1d:libdav1d
 	${FFMPEG_UNSLOTTED:+doc:^htmlpages}
 	+drm:libdrm
+	dvd:libdvdnav,libdvdread
 	fdk:libfdk-aac@nonfree
 	flite:libflite
 	+fontconfig:libfontconfig
@@ -77,6 +84,7 @@ FFMPEG_IUSE_MAP=(
 	+libass
 	libcaca
 	libilbc
+	liblc3
 	libplacebo
 	librtmp:librtmp
 	libsoxr
@@ -93,9 +101,10 @@ FFMPEG_IUSE_MAP=(
 	openmpt:libopenmpt
 	openssl:openssl,!gnutls@v3ifgpl # still LGPL2.1+ if USE=-gpl
 	opus:libopus
-	+postproc # exposed as a USE for clarity with the GPL requirement
 	pulseaudio:libpulse
+	qrcode:libqrencode
 	qsv:libvpl
+	quirc:libquirc
 	rabbitmq:^librabbitmq # no multilib
 	rav1e:^librav1e # no multilib
 	rubberband:librubberband
@@ -119,7 +128,7 @@ FFMPEG_IUSE_MAP=(
 	vmaf:libvmaf
 	vorbis:libvorbis
 	vpx:libvpx
-	vulkan
+	vulkan:vulkan,vulkan-static # still uses shared, only means no dlopen()
 	webp:libwebp
 	x264:libx264
 	x265:libx265
@@ -160,7 +169,7 @@ REQUIRED_USE="
 	libplacebo? ( vulkan )
 	npp? ( nvenc )
 	shaderc? ( vulkan )
-	libaribb24? ( gpl ) cdio? ( gpl ) frei0r? ( gpl ) postproc? ( gpl )
+	libaribb24? ( gpl ) cdio? ( gpl ) dvd? ( gpl ) frei0r? ( gpl )
 	rubberband? ( gpl ) samba? ( gpl ) vidstab? ( gpl ) x264? ( gpl )
 	x265? ( gpl ) xvid? ( gpl )
 	${FFMPEG_UNSLOTTED:+chromium? ( opus )}
@@ -168,7 +177,7 @@ REQUIRED_USE="
 "
 RESTRICT="gpl? ( fdk? ( bindist ) npp? ( bindist ) )"
 
-# dlopen: amdgpu-pro-amf, vulkan-loader
+# dlopen: amdgpu-pro-amf
 COMMON_DEPEND="
 	virtual/libiconv[${MULTILIB_USEDEP}]
 	X? (
@@ -187,6 +196,10 @@ COMMON_DEPEND="
 	chromaprint? ( media-libs/chromaprint:=[${MULTILIB_USEDEP}] )
 	codec2? ( media-libs/codec2:=[${MULTILIB_USEDEP}] )
 	dav1d? ( media-libs/dav1d:=[${MULTILIB_USEDEP}] )
+	dvd? (
+		media-libs/libdvdnav[${MULTILIB_USEDEP}]
+		media-libs/libdvdread:=[${MULTILIB_USEDEP}]
+	)
 	drm? ( x11-libs/libdrm[${MULTILIB_USEDEP}] )
 	fdk? ( media-libs/fdk-aac:=[${MULTILIB_USEDEP}] )
 	flite? ( app-accessibility/flite[${MULTILIB_USEDEP}] )
@@ -220,6 +233,7 @@ COMMON_DEPEND="
 	libass? ( media-libs/libass:=[${MULTILIB_USEDEP}] )
 	libcaca? ( media-libs/libcaca[${MULTILIB_USEDEP}] )
 	libilbc? ( media-libs/libilbc:=[${MULTILIB_USEDEP}] )
+	liblc3? ( >=media-sound/liblc3-1.1[${MULTILIB_USEDEP}] )
 	libplacebo? ( media-libs/libplacebo:=[vulkan,${MULTILIB_USEDEP}] )
 	librtmp? ( media-video/rtmpdump[${MULTILIB_USEDEP}] )
 	libsoxr? ( media-libs/soxr[${MULTILIB_USEDEP}] )
@@ -239,7 +253,9 @@ COMMON_DEPEND="
 	openssl? ( >=dev-libs/openssl-3:=[${MULTILIB_USEDEP}] )
 	opus? ( media-libs/opus[${MULTILIB_USEDEP}] )
 	pulseaudio? ( media-libs/libpulse[${MULTILIB_USEDEP}] )
+	qrcode? ( media-gfx/qrencode:=[${MULTILIB_USEDEP}] )
 	qsv? ( media-libs/libvpl:=[${MULTILIB_USEDEP}] )
+	quirc? ( media-libs/quirc:=[${MULTILIB_USEDEP}] )
 	rabbitmq? ( net-libs/rabbitmq-c:= )
 	rav1e? ( >=media-video/rav1e-0.5:=[capi] )
 	rubberband? ( media-libs/rubberband:=[${MULTILIB_USEDEP}] )
@@ -260,7 +276,7 @@ COMMON_DEPEND="
 		x11-libs/cairo[${MULTILIB_USEDEP}]
 	)
 	svt-av1? ( >=media-libs/svt-av1-0.9:=[${MULTILIB_USEDEP}] )
-	theora? ( media-libs/libtheora[encode,${MULTILIB_USEDEP}] )
+	theora? ( media-libs/libtheora:=[encode,${MULTILIB_USEDEP}] )
 	truetype? (
 		media-libs/freetype:2[${MULTILIB_USEDEP}]
 		media-libs/harfbuzz:=[${MULTILIB_USEDEP}]
@@ -280,7 +296,7 @@ COMMON_DEPEND="
 	webp? ( media-libs/libwebp:=[${MULTILIB_USEDEP}] )
 	x264? ( media-libs/x264:=[${MULTILIB_USEDEP}] )
 	x265? ( media-libs/x265:=[${MULTILIB_USEDEP}] )
-	xml? ( dev-libs/libxml2[${MULTILIB_USEDEP}] )
+	xml? ( dev-libs/libxml2:=[${MULTILIB_USEDEP}] )
 	xvid? ( media-libs/xvid[${MULTILIB_USEDEP}] )
 	zeromq? ( net-libs/zeromq:= )
 	zimg? ( media-libs/zimg[${MULTILIB_USEDEP}] )
@@ -297,40 +313,33 @@ RDEPEND="
 DEPEND="
 	${COMMON_DEPEND}
 	X? ( x11-base/xorg-proto )
-	amf? ( media-libs/amf-headers )
+	amf? ( >=media-libs/amf-headers-1.4.35 )
 	kernel_linux? ( >=sys-kernel/linux-headers-6 )
 	ladspa? ( media-libs/ladspa-sdk )
 	nvenc? ( >=media-libs/nv-codec-headers-12.1.14.0 )
 	opencl? ( dev-util/opencl-headers )
-	vulkan? ( dev-util/vulkan-headers )
+	vulkan? ( >=dev-util/vulkan-headers-1.4.317 )
 "
 BDEPEND="
 	app-alternatives/awk
 	virtual/pkgconfig
-	amd64? (
-		|| (
-			dev-lang/nasm
-			dev-lang/yasm
-		)
-	)
+	amd64? ( dev-lang/nasm )
 	cuda? ( llvm-core/clang:*[llvm_targets_NVPTX] )
 	${FFMPEG_UNSLOTTED:+"
 		dev-lang/perl
 		doc? ( sys-apps/texinfo )
 	"}
 "
-[[ ${PV} != 9999 ]] &&
-	BDEPEND+=" verify-sig? ( sec-keys/openpgp-keys-ffmpeg )"
 
 DOCS=( CREDITS Changelog README.md doc/APIchanges )
-[[ ${PV} != 9999 ]] && DOCS+=( RELEASE_NOTES )
 
 MULTILIB_WRAPPED_HEADERS=(
 	/usr/include/libavutil/avconfig.h
 )
 
 PATCHES=(
-	"${WORKDIR}"/patches
+	"${FILESDIR}"/ffmpeg-6.1-opencl-parallel-gmake-fix.patch
+	"${FILESDIR}"/ffmpeg-7.1.1-npp13.patch
 )
 
 pkg_pretend() {
@@ -363,9 +372,6 @@ src_unpack() {
 	if [[ ${PV} == 9999 ]]; then
 		git-r3_src_unpack
 	else
-		use verify-sig &&
-			verify-sig_verify_detached "${DISTDIR}"/ffmpeg-${PV}.tar.xz{,.asc} \
-				"${BROOT}"/usr/share/openpgp-keys/ffmpeg.asc
 		default
 	fi
 }
@@ -379,24 +385,22 @@ src_prepare() {
 	# respect user preferences
 	sed -i '/cflags -fdiagnostics-color/d' configure || die
 
-	# handle *FLAGS here to avoid repeating for each ABI below (bug #923491)
+	# handle here to avoid repeating for each ABI below (bug #923491)
 	FFMPEG_ENABLE_LTO=
 	if tc-is-lto; then
-		: "$(get-flag flto)" # get -flto=<val> (e.g. =thin)
+		: "$(get-flag -flto)" # get -flto=<val> (e.g. =thin)
 		FFMPEG_ENABLE_LTO=--enable-lto${_#-flto}
 	fi
 	filter-lto
-
-	use elibc_musl && append-cppflags -D__musl__ #940733
-
-	if use npp; then
-		local cuda=${ESYSROOT}/opt/cuda/targets/$(usex amd64 x86_64 sbsa)-linux
-		append-cppflags -I"${cuda}"/include
-		append-ldflags -L"${cuda}"/lib
-	fi
 }
 
 multilib_src_configure() {
+	if use npp && multilib_is_native_abi; then
+		local -x CPPFLAGS=${CPPFLAGS} LDFLAGS=${LDFLAGS}
+		append-cppflags $($(tc-getPKG_CONFIG) --cflags nppc || die)
+		append-ldflags $($(tc-getPKG_CONFIG) --libs-only-L nppc || die)
+	fi
+
 	local conf=( "${S}"/configure ) # not autotools-based
 
 	local prefix=${EPREFIX}/usr
@@ -446,16 +450,23 @@ multilib_src_configure() {
 		--disable-libaribcaption
 		--disable-libdavs2
 		--disable-libklvanc
+		--disable-liblcevc-dec
 		--disable-libmysofa
+		--disable-liboapv
 		--disable-libopenvino
 		--disable-libshine
 		--disable-libtls
 		--disable-libuavs3d
+		--disable-libvvenc
 		--disable-libxavs
 		--disable-libxavs2
+		--disable-libxevd
+		--disable-libxeve
+		--disable-ohcodec
 		--disable-pocketsphinx
 		--disable-rkmpp
 		--disable-vapoursynth
+		--disable-whisper
 
 		# disabled for other or additional reasons
 		--disable-cuda-nvcc # prefer cuda-llvm for less issues
@@ -466,6 +477,7 @@ multilib_src_configure() {
 		--disable-libopencv # leaving for later due to circular opencv[ffmpeg]
 		--disable-librist # librist itself needs attention first (bug #822012)
 		--disable-libtensorflow # causes headaches, and is gone
+		--disable-libtorch # support may need special attention (bug #936127)
 		--disable-mbedtls # messy with slots, tests underlinking issues
 		--disable-mmal # prefer USE=soc
 		--disable-omx # unsupported (bug #653386)
